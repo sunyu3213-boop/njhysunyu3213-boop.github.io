@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>协作问题追踪平台</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📋</text></svg>">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+
+  <script>
+  // ╔════════════════════════════════════════════════════════════╗
+  // ║                                                            ║
+  // ║   👇👇👇  把你的 Firebase 配置粘贴到下面  👇👇👇          ║
+  // ║                                                            ║
+  // ║   替换掉下面的 "你的xxx" 部分即可                          ║
+  // ║                                                            ║
+  // ╚════════════════════════════════════════════════════════════╝
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyBer_hgGMbBLHSZHAZvMOv3UXE8uEONQ0w",
+  authDomain: "nhjy2-82950.firebaseapp.com",
+  databaseURL: "https://nhjy2-82950-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "nhjy2-82950",
+  storageBucket: "nhjy2-82950.firebasestorage.app",
+  messagingSenderId: "232706763853",
+  appId: "1:232706763853:web:770df2e4d4e3ebc8de0004",
+  measurementId: "G-HPBHW79XV8"
+};
+
+  // ╔════════════════════════════════════════════════════════════╗
+  // ║   👆👆👆  只需要改上面这段，其他代码不要动  👆👆👆       ║
+  // ╚════════════════════════════════════════════════════════════╝
+  </script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 14px; }
+    body {
+      font-family: 'Noto Sans SC', 'PingFang SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: linear-gradient(135deg, #F0F5FF 0%, #F9FAFB 50%, #F0FFF4 100%);
+      color: #1F1F1F; min-height: 100vh;
+    }
+    .overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.38); backdrop-filter: blur(6px);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 999; padding: 16px;
+    }
+    .name-card {
+      background: #fff; border-radius: 18px; padding: 40px 36px;
+      text-align: center; max-width: 380px; width: 100%;
+      box-shadow: 0 16px 48px rgba(0,0,0,0.15); animation: fadeUp .35s ease;
+    }
+    .name-card .emoji { font-size: 32px; margin-bottom: 8px; }
+    .name-card h2 { font-size: 21px; font-weight: 700; margin-bottom: 6px; }
+    .name-card p  { font-size: 13px; color: #8C8C8C; margin-bottom: 20px; }
+    .name-card input {
+      width: 100%; padding: 12px 16px; border-radius: 10px;
+      border: 1.5px solid #D6E4FF; font-size: 15px; outline: none;
+      text-align: center; margin-bottom: 14px; font-family: inherit;
+    }
+    .name-card input:focus { border-color: #1677FF; }
+    .name-card button {
+      width: 100%; padding: 12px 0; border-radius: 10px; border: none;
+      background: linear-gradient(135deg, #1677FF, #0B3D91); color: #fff;
+      font-size: 14px; font-weight: 600; cursor: pointer;
+      box-shadow: 0 3px 14px rgba(22,119,255,0.3); transition: transform .15s;
+    }
+    .name-card button:hover { transform: translateY(-1px); }
+    .error-card {
+      background: #fff; border-radius: 18px; padding: 40px 36px;
+      text-align: center; max-width: 440px; width: 100%;
+      box-shadow: 0 16px 48px rgba(0,0,0,0.15); animation: fadeUp .35s ease;
+    }
+    .error-card h2 { font-size: 20px; font-weight: 700; margin: 10px 0; }
+    .error-card p { font-size: 13px; color: #8C8C8C; line-height: 1.7; }
+    .error-card code {
+      display: block; background: #F5F5F5; padding: 12px; border-radius: 8px;
+      font-size: 12px; margin: 14px 0; text-align: left; line-height: 1.6;
+      word-break: break-all;
+    }
+    .header {
+      background: linear-gradient(135deg, #0B3D91 0%, #1A5FC9 60%, #2E7DE6 100%);
+      padding: 24px 28px 20px; box-shadow: 0 2px 12px rgba(11,61,145,0.15);
+    }
+    .header-inner {
+      display: flex; justify-content: space-between; align-items: center;
+      max-width: 1200px; margin: 0 auto; flex-wrap: wrap; gap: 12px;
+    }
+    .header h1 { font-size: 22px; font-weight: 700; color: #fff; letter-spacing: .5px; }
+    .header .subtitle { margin-top: 6px; font-size: 13px; color: rgba(255,255,255,.72); }
+    .header .subtitle strong { color: #fff; }
+    .conn-badge {
+      display: inline-block; margin-left: 10px; padding: 2px 10px;
+      border-radius: 10px; font-size: 11px; font-weight: 500;
+      background: rgba(82,196,26,.25); color: #95de64;
+    }
+    .conn-badge.off { background: rgba(255,77,79,.25); color: #ffa39e; }
+    .refresh-badge {
+      margin-left: 10px; background: rgba(255,255,255,.15);
+      padding: 2px 10px; border-radius: 10px; font-size: 11px;
+    }
+    .add-btn {
+      background: #fff; color: #0B3D91; border: none;
+      padding: 10px 24px; border-radius: 8px; font-size: 14px;
+      font-weight: 600; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.1);
+      transition: transform .15s;
+    }
+    .add-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(0,0,0,.14); }
+    .stats-row {
+      display: flex; gap: 14px; padding: 18px 28px 0;
+      max-width: 1200px; margin: 0 auto; flex-wrap: wrap;
+    }
+    .stat-card {
+      flex: 1; min-width: 80px; padding: 14px 18px; border-radius: 10px;
+      text-align: center; border: 1px solid rgba(0,0,0,.04); transition: transform .15s;
+    }
+    .stat-card:hover { transform: translateY(-2px); }
+    .stat-num  { font-size: 28px; font-weight: 700; line-height: 1.1; }
+    .stat-label{ font-size: 12px; color: #8C8C8C; margin-top: 4px; }
+    .filter-bar {
+      display: flex; gap: 10px; padding: 14px 28px;
+      max-width: 1200px; margin: 0 auto; flex-wrap: wrap; align-items: center;
+    }
+    .filter-bar input {
+      flex: 1; min-width: 180px; padding: 9px 14px; border-radius: 8px;
+      border: 1px solid #E0E0E0; font-size: 13px; outline: none;
+      background: #fff; font-family: inherit;
+    }
+    .filter-bar input:focus { border-color: #1677FF; }
+    .filter-bar select {
+      padding: 9px 12px; border-radius: 8px; border: 1px solid #E0E0E0;
+      font-size: 13px; background: #fff; cursor: pointer; outline: none; font-family: inherit;
+    }
+    .table-wrap { padding: 0 28px 8px; max-width: 1200px; margin: 0 auto; overflow-x: auto; }
+    table {
+      width: 100%; border-collapse: separate; border-spacing: 0;
+      background: #fff; border-radius: 12px; overflow: hidden;
+      box-shadow: 0 1px 6px rgba(0,0,0,.06); font-size: 13px;
+    }
+    th {
+      padding: 12px 14px; text-align: left; font-size: 12px; font-weight: 600;
+      color: #595959; background: #F7F8FA; border-bottom: 1px solid #EAEAEA;
+      white-space: nowrap; position: sticky; top: 0; z-index: 1;
+    }
+    td { padding: 12px 14px; border-bottom: 1px solid #F0F0F0; vertical-align: top; }
+    tr:nth-child(even) td { background: #FAFBFC; }
+    tr:hover td { background: #F0F7FF !important; }
+    .id-badge {
+      display: inline-block; width: 24px; height: 24px; line-height: 24px;
+      text-align: center; border-radius: 50%; background: #F0F5FF;
+      color: #1677FF; font-size: 11px; font-weight: 600;
+    }
+    .issue-title { font-weight: 600; color: #1F1F1F; line-height: 1.4; }
+    .issue-desc { margin-top: 4px; font-size: 12px; color: #8C8C8C; line-height: 1.5; max-height: 40px; overflow: hidden; }
+    .category-tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; background: #F5F5F5; color: #595959; border: 1px solid #E8E8E8; }
+    .priority-badge { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+    .status-select { padding: 4px 8px; border-radius: 6px; border: 1px solid transparent; font-size: 12px; font-weight: 500; cursor: pointer; outline: none; font-family: inherit; }
+    .reporter { font-size: 12px; color: #434343; font-weight: 500; }
+    .action-btn { background: none; border: none; color: #1677FF; font-size: 12px; cursor: pointer; padding: 3px 8px; border-radius: 4px; margin-right: 2px; font-family: inherit; transition: background .15s; }
+    .action-btn:hover { background: #E6F4FF; }
+    .action-btn.danger { color: #FF4D4F; }
+    .action-btn.danger:hover { background: #FFF1F0; }
+    tr.pinned td { background: #FFFBE6 !important; border-bottom-color: #FFE58F; }
+    tr.pinned:hover td { background: #FFF8D6 !important; }
+    .pin-indicator { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: #D48806; font-weight: 600; margin-right: 6px; }
+    .pin-btn { color: #D48806; }
+    .pin-btn:hover { background: #FFF8D6; }
+    .pin-btn.unpinned { color: #BFBFBF; }
+    .pin-btn.unpinned:hover { color: #D48806; background: #FFFBE6; }
+    .pin-divider td { padding: 0; height: 2px; background: linear-gradient(90deg, transparent, #FFE58F 20%, #FFE58F 80%, transparent); border: none; }
+    .issue-images { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+    .issue-images img { width: 48px; height: 48px; object-fit: cover; border-radius: 6px; border: 1px solid #E8E8E8; cursor: pointer; transition: transform .15s; }
+    .issue-images img:hover { transform: scale(1.08); box-shadow: 0 2px 10px rgba(0,0,0,.15); }
+    .img-more { width: 48px; height: 48px; border-radius: 6px; background: #F0F0F0; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #8C8C8C; cursor: pointer; border: 1px solid #E8E8E8; }
+    .img-more:hover { background: #E8E8E8; }
+    .lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.85); display: flex; align-items: center; justify-content: center; z-index: 10000; cursor: zoom-out; padding: 20px; animation: fadeIn .2s ease; }
+    .lightbox img { max-width: 92vw; max-height: 90vh; border-radius: 8px; box-shadow: 0 8px 40px rgba(0,0,0,.5); object-fit: contain; }
+    .lightbox-close { position: absolute; top: 16px; right: 20px; background: rgba(255,255,255,.15); border: none; color: #fff; width: 40px; height: 40px; border-radius: 50%; font-size: 22px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .lightbox-close:hover { background: rgba(255,255,255,.3); }
+    .lightbox-nav { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,.15); border: none; color: #fff; width: 44px; height: 44px; border-radius: 50%; font-size: 24px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .lightbox-nav:hover { background: rgba(255,255,255,.3); }
+    .lightbox-nav.prev { left: 16px; }
+    .lightbox-nav.next { right: 16px; }
+    .lightbox-counter { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); color: rgba(255,255,255,.7); font-size: 13px; }
+    .form-card { background: #fff; border-radius: 16px; padding: 28px 30px; width: 100%; max-width: 600px; max-height: 90vh; overflow-y: auto; box-shadow: 0 12px 40px rgba(0,0,0,.15); animation: fadeUp .3s ease; }
+    .form-card h3 { font-size: 18px; font-weight: 700; margin-bottom: 20px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-group label { font-size: 12px; font-weight: 600; color: #595959; }
+    .form-group input, .form-group textarea { padding: 9px 12px; border-radius: 8px; border: 1px solid #E0E0E0; font-size: 13px; outline: none; font-family: inherit; }
+    .form-group input:focus, .form-group textarea:focus { border-color: #1677FF; }
+    .form-group textarea { min-height: 80px; resize: vertical; }
+    .priority-row { display: flex; gap: 8px; }
+    .priority-btn { flex: 1; padding: 7px 0; border-radius: 8px; border: 1.5px solid #E8E8E8; font-size: 12px; cursor: pointer; background: #fff; font-family: inherit; transition: all .15s; }
+    .priority-btn.active { font-weight: 600; }
+    .form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
+    .cancel-btn { padding: 9px 22px; border-radius: 8px; border: 1px solid #E0E0E0; background: #FAFAFA; font-size: 13px; cursor: pointer; font-family: inherit; }
+    .cancel-btn:hover { background: #F0F0F0; }
+    .submit-btn { padding: 9px 28px; border-radius: 8px; border: none; background: linear-gradient(135deg, #1677FF, #0B3D91); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; box-shadow: 0 2px 8px rgba(22,119,255,.3); transition: transform .15s; }
+    .submit-btn:hover { transform: translateY(-1px); }
+    .submit-btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+    .upload-area { border: 2px dashed #D6E4FF; border-radius: 10px; padding: 20px; text-align: center; cursor: pointer; transition: all .2s; background: #FAFCFF; position: relative; }
+    .upload-area:hover, .upload-area.drag-over { border-color: #1677FF; background: #E6F4FF; }
+    .upload-area .upload-icon { font-size: 28px; margin-bottom: 6px; }
+    .upload-area .upload-text { font-size: 13px; color: #8C8C8C; line-height: 1.6; }
+    .upload-area .upload-text strong { color: #1677FF; }
+    .upload-area input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .upload-hint { font-size: 11px; color: #BFBFBF; margin-top: 4px; }
+    .preview-grid { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .preview-item { position: relative; width: 72px; height: 72px; border-radius: 8px; overflow: hidden; border: 1px solid #E8E8E8; animation: fadeIn .25s ease; }
+    .preview-item img { width: 100%; height: 100%; object-fit: cover; }
+    .preview-remove { position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; border-radius: 50%; background: rgba(0,0,0,.55); border: none; color: #fff; font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .preview-remove:hover { background: #FF4D4F; }
+    .empty-state { text-align: center; padding: 52px 20px; color: #BFBFBF; font-size: 14px; background: #fff; border-radius: 12px; box-shadow: 0 1px 6px rgba(0,0,0,.04); }
+    .empty-state .icon { font-size: 40px; margin-bottom: 10px; }
+    .footer { text-align: center; padding: 16px 20px 28px; font-size: 12px; color: #BFBFBF; max-width: 1200px; margin: 0 auto; }
+    .loading-spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.3); border-top-color: #fff; border-radius: 50%; animation: spin .6s linear infinite; vertical-align: middle; margin-right: 6px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes fadeUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+    @media (max-width: 640px) {
+      .header { padding: 18px 16px 16px; }
+      .stats-row, .filter-bar, .table-wrap { padding-left: 16px; padding-right: 16px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .form-group.full { grid-column: auto; }
+      .stat-card { min-width: 60px; padding: 10px 8px; }
+      .stat-num { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+<div id="app"><div class="overlay"><div class="name-card"><div class="emoji">⏳</div><h2>正在连接云端...</h2><p>请稍候</p></div></div></div>
+
+<script>
+const USER_KEY = 'collab-user-name';
+const MAX_IMG_KB = 200;
+const PRIORITY = {
+  high:   { label: '紧急', color: '#FF4D4F', bg: '#FFF1F0', border: '#FFCCC7' },
+  medium: { label: '中等', color: '#FA8C16', bg: '#FFF7E6', border: '#FFD591' },
+  low:    { label: '一般', color: '#52C41A', bg: '#F6FFED', border: '#B7EB8F' },
+};
+const STATUS = {
+  open:     { label: '待处理', color: '#1677FF', bg: '#E6F4FF' },
+  progress: { label: '处理中', color: '#FA8C16', bg: '#FFF7E6' },
+  resolved: { label: '已解决', color: '#52C41A', bg: '#F6FFED' },
+  closed:   { label: '已关闭', color: '#8C8C8C', bg: '#F5F5F5' },
+};
+
+let db, dbRef, isConnected = false;
+let state = {
+  issues:[], userName:'', editingId:null,
+  filterPriority:'all', filterStatus:'all', searchText:'',
+  formData:{title:'',description:'',priority:'medium',category:'',reporter:''},
+  formImages:[], lastRefresh:null,
+};
+
+const genId=()=>Date.now().toString(36)+Math.random().toString(36).substr(2,5);
+const formatTime=iso=>{if(!iso)return'-';const d=new Date(iso),p=n=>String(n).padStart(2,'0');return`${d.getMonth()+1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`;};
+const esc=s=>{const d=document.createElement('div');d.textContent=s;return d.innerHTML;};
+
+function compressImage(file){
+  return new Promise(resolve=>{
+    const reader=new FileReader();
+    reader.onload=e=>{
+      const img=new Image();
+      img.onload=()=>{
+        const c=document.createElement('canvas');
+        let w=img.width,h=img.height;const mx=800;
+        if(w>mx||h>mx){if(w>h){h=Math.round(h*mx/w);w=mx;}else{w=Math.round(w*mx/h);h=mx;}}
+        c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);
+        let q=0.65,r=c.toDataURL('image/jpeg',q);
+        while(r.length>MAX_IMG_KB*1370&&q>0.1){q-=0.1;r=c.toDataURL('image/jpeg',q);}
+        resolve(r);
+      };
+      img.src=e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+/* ── Firebase ops ── */
+function saveToDB(issue){ return dbRef.child(issue.id).set(issue); }
+function deleteFromDB(id){ return dbRef.child(id).remove(); }
+function updateInDB(id,fields){ return dbRef.child(id).update(fields); }
+
+/* ── Lightbox ── */
+function openLightbox(images,startIdx){
+  let idx=startIdx||0;
+  const lb=document.createElement('div');lb.className='lightbox';
+  function draw(){
+    lb.innerHTML=`<button class="lightbox-close">✕</button>
+      ${images.length>1?'<button class="lightbox-nav prev">‹</button>':''}
+      <img src="${images[idx]}" />
+      ${images.length>1?'<button class="lightbox-nav next">›</button>':''}
+      ${images.length>1?`<div class="lightbox-counter">${idx+1} / ${images.length}</div>`:''}`;
+    lb.querySelector('.lightbox-close').onclick=()=>lb.remove();
+    lb.onclick=e=>{if(e.target===lb)lb.remove();};
+    const p=lb.querySelector('.prev'),n=lb.querySelector('.next');
+    if(p)p.onclick=e=>{e.stopPropagation();idx=(idx-1+images.length)%images.length;draw();};
+    if(n)n.onclick=e=>{e.stopPropagation();idx=(idx+1)%images.length;draw();};
+  }
+  draw();document.body.appendChild(lb);
+  const kh=e=>{if(e.key==='Escape'){lb.remove();document.removeEventListener('keydown',kh);}if(e.key==='ArrowLeft'&&images.length>1){idx=(idx-1+images.length)%images.length;draw();}if(e.key==='ArrowRight'&&images.length>1){idx=(idx+1)%images.length;draw();}};
+  document.addEventListener('keydown',kh);
+}
+
+/* ══════════ RENDER ══════════ */
+function render(){
+  const app=document.getElementById('app');
+
+  if(!state.userName){
+    app.innerHTML=`<div class="overlay"><div class="name-card">
+      <div class="emoji">👋</div><h2>欢迎加入协作空间</h2>
+      <p>请输入你的昵称，方便大家识别</p>
+      <input id="nameInput" placeholder="你的昵称..." autofocus />
+      <button id="nameBtn">进入平台</button>
+    </div></div>`;
+    const inp=document.getElementById('nameInput'),btn=document.getElementById('nameBtn');
+    const go=()=>{const v=inp.value.trim();if(v){state.userName=v;localStorage.setItem(USER_KEY,v);render();}};
+    inp.onkeydown=e=>{if(e.key==='Enter')go();};btn.onclick=go;
+    setTimeout(()=>inp.focus(),50);return;
+  }
+
+  const filtered=state.issues.filter(i=>{
+    if(state.filterPriority!=='all'&&i.priority!==state.filterPriority)return false;
+    if(state.filterStatus!=='all'&&i.status!==state.filterStatus)return false;
+    if(state.searchText){const s=state.searchText.toLowerCase();return[i.title,i.description,i.reporter,i.category].some(f=>(f||'').toLowerCase().includes(s));}
+    return true;
+  });
+  const sorted=[...filtered].sort((a,b)=>{if(a.pinned&&!b.pinned)return-1;if(!a.pinned&&b.pinned)return 1;return 0;});
+  const pinnedCount=sorted.filter(i=>i.pinned).length;
+  const stats={total:state.issues.length,open:state.issues.filter(i=>i.status==='open').length,progress:state.issues.filter(i=>i.status==='progress').length,resolved:state.issues.filter(i=>i.status==='resolved'||i.status==='closed').length};
+
+  let rows='';
+  if(sorted.length===0){
+    rows=`<tr><td colspan="8"><div class="empty-state"><div class="icon">📭</div><div>${state.issues.length===0?'暂无问题，点击「＋ 提交问题」开始协作':'没有匹配的结果'}</div></div></td></tr>`;
+  } else {
+    sorted.forEach((issue,idx)=>{
+      const pr=PRIORITY[issue.priority]||PRIORITY.medium;
+      const st=STATUS[issue.status]||STATUS.open;
+      const isPinned=!!issue.pinned;
+      const imgs=issue.images||[];
+      const so=Object.entries(STATUS).map(([k,v])=>`<option value="${k}" ${k===issue.status?'selected':''}>${v.label}</option>`).join('');
+      if(pinnedCount>0&&idx===pinnedCount)rows+=`<tr class="pin-divider"><td colspan="8"></td></tr>`;
+      let ih='';
+      if(imgs.length>0){ih='<div class="issue-images">';imgs.slice(0,3).forEach((src,i)=>{ih+=`<img src="${src}" data-issue="${issue.id}" data-img-idx="${i}" class="thumb-img" />`;});if(imgs.length>3)ih+=`<div class="img-more" data-issue="${issue.id}" data-img-idx="3">+${imgs.length-3}</div>`;ih+='</div>';}
+      rows+=`<tr class="${isPinned?'pinned':''}">
+        <td><span class="id-badge">${idx+1}</span></td>
+        <td>${isPinned?'<span class="pin-indicator">📌 置顶</span>':''}<div class="issue-title" style="display:inline">${esc(issue.title)}</div>${issue.description?`<div class="issue-desc">${esc(issue.description)}</div>`:''}${ih}</td>
+        <td>${issue.category?`<span class="category-tag">${esc(issue.category)}</span>`:'<span style="color:#CCC">-</span>'}</td>
+        <td><span class="priority-badge" style="color:${pr.color};background:${pr.bg};border:1px solid ${pr.border}">${pr.label}</span></td>
+        <td><select class="status-select" data-id="${issue.id}" style="color:${st.color};background:${st.bg}">${so}</select></td>
+        <td><span class="reporter">${esc(issue.reporter||'')}</span></td>
+        <td style="font-size:12px;color:#8C8C8C">${formatTime(issue.createdAt)}</td>
+        <td><button class="action-btn pin-btn ${isPinned?'':'unpinned'}" data-id="${issue.id}">${isPinned?'📌取消':'📌置顶'}</button><button class="action-btn edit-btn" data-id="${issue.id}">编辑</button><button class="action-btn danger delete-btn" data-id="${issue.id}">删除</button></td>
+      </tr>`;
+    });
+  }
+
+  const cb=isConnected?'<span class="conn-badge">● 云端已连接</span>':'<span class="conn-badge off">○ 离线</span>';
+
+  app.innerHTML=`
+    <div class="header"><div class="header-inner"><div><h1>📋 协作问题追踪</h1>
+      <p class="subtitle">当前用户：<strong>${esc(state.userName)}</strong> ${cb}
+        ${state.lastRefresh?`<span class="refresh-badge">🔄 ${formatTime(state.lastRefresh.toISOString())}</span>`:''}</p></div>
+      <button class="add-btn" id="addBtn">＋ 提交问题</button>
+    </div></div>
+    <div class="stats-row">
+      <div class="stat-card" style="background:#FAFAFA"><div class="stat-num" style="color:#434343">${stats.total}</div><div class="stat-label">总计</div></div>
+      <div class="stat-card" style="background:#FFFBE6"><div class="stat-num" style="color:#D48806">${state.issues.filter(i=>i.pinned).length}</div><div class="stat-label">置顶</div></div>
+      <div class="stat-card" style="background:#E6F4FF"><div class="stat-num" style="color:#1677FF">${stats.open}</div><div class="stat-label">待处理</div></div>
+      <div class="stat-card" style="background:#FFF7E6"><div class="stat-num" style="color:#FA8C16">${stats.progress}</div><div class="stat-label">处理中</div></div>
+      <div class="stat-card" style="background:#F6FFED"><div class="stat-num" style="color:#52C41A">${stats.resolved}</div><div class="stat-label">已完成</div></div>
+    </div>
+    <div class="filter-bar">
+      <input id="searchInput" placeholder="🔍 搜索问题、描述、提交人..." value="${esc(state.searchText)}" />
+      <select id="filterPriority"><option value="all" ${state.filterPriority==='all'?'selected':''}>全部优先级</option><option value="high" ${state.filterPriority==='high'?'selected':''}>紧急</option><option value="medium" ${state.filterPriority==='medium'?'selected':''}>中等</option><option value="low" ${state.filterPriority==='low'?'selected':''}>一般</option></select>
+      <select id="filterStatus"><option value="all" ${state.filterStatus==='all'?'selected':''}>全部状态</option><option value="open" ${state.filterStatus==='open'?'selected':''}>待处理</option><option value="progress" ${state.filterStatus==='progress'?'selected':''}>处理中</option><option value="resolved" ${state.filterStatus==='resolved'?'selected':''}>已解决</option><option value="closed" ${state.filterStatus==='closed'?'selected':''}>已关闭</option></select>
+    </div>
+    <div class="table-wrap"><table><thead><tr>
+      <th style="width:50px">#</th><th style="min-width:240px">问题</th><th style="width:80px">分类</th><th style="width:70px">优先级</th><th style="width:90px">状态</th><th style="width:80px">提交人</th><th style="width:100px">时间</th><th style="width:120px">操作</th>
+    </tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="footer">共 ${filtered.length} 条记录 ${filtered.length!==state.issues.length?`（已筛选，总共 ${state.issues.length} 条）`:''} · 🟢 所有设备实时同步 · 支持图片上传</div>`;
+
+  document.getElementById('addBtn').onclick=()=>{state.formData={title:'',description:'',priority:'medium',category:'',reporter:''};state.formImages=[];state.editingId=null;showFormModal();};
+  document.getElementById('searchInput').oninput=e=>{state.searchText=e.target.value;render();};
+  document.getElementById('filterPriority').onchange=e=>{state.filterPriority=e.target.value;render();};
+  document.getElementById('filterStatus').onchange=e=>{state.filterStatus=e.target.value;render();};
+  document.querySelectorAll('.status-select').forEach(s=>{s.onchange=e=>{updateInDB(e.target.dataset.id,{status:e.target.value,updatedAt:new Date().toISOString()});};});
+  document.querySelectorAll('.edit-btn').forEach(b=>{b.onclick=e=>{const i=state.issues.find(x=>x.id===e.target.dataset.id);if(i){state.formData={title:i.title,description:i.description||'',priority:i.priority,category:i.category||'',reporter:i.reporter};state.formImages=[...(i.images||[])];state.editingId=i.id;showFormModal();}};});
+  document.querySelectorAll('.delete-btn').forEach(b=>{b.onclick=e=>{if(confirm('确定要删除这条问题吗？'))deleteFromDB(e.target.dataset.id);};});
+  document.querySelectorAll('.pin-btn').forEach(b=>{b.onclick=e=>{const i=state.issues.find(x=>x.id===e.target.dataset.id);if(i)updateInDB(i.id,{pinned:!i.pinned,updatedAt:new Date().toISOString()});};});
+  document.querySelectorAll('.thumb-img,.img-more').forEach(el=>{el.onclick=()=>{const i=state.issues.find(x=>x.id===el.dataset.issue);if(i?.images)openLightbox(i.images,parseInt(el.dataset.imgIdx)||0);};});
+}
+
+/* ══════════ FORM ══════════ */
+function showFormModal(){
+  const fd=state.formData,isEdit=!!state.editingId;
+  const ov=document.createElement('div');ov.className='overlay';
+  ov.onclick=e=>{if(e.target===ov)ov.remove();};
+  const pb=Object.entries(PRIORITY).map(([k,v])=>{const a=fd.priority===k;return`<button class="priority-btn ${a?'active':''}" data-p="${k}" style="background:${a?v.bg:'#fff'};border-color:${a?v.color:'#E8E8E8'};color:${a?v.color:'#8C8C8C'};font-weight:${a?600:400}">${v.label}</button>`;}).join('');
+  ov.innerHTML=`<div class="form-card"><h3>${isEdit?'✏️ 编辑问题':'📝 提交新问题'}</h3>
+    <div class="form-grid">
+      <div class="form-group"><label>问题标题 *</label><input id="fTitle" placeholder="简要描述问题..." value="${esc(fd.title)}" /></div>
+      <div class="form-group"><label>分类标签</label><input id="fCategory" placeholder="如：UI、功能、性能..." value="${esc(fd.category)}" /></div>
+      <div class="form-group full"><label>详细描述</label><textarea id="fDesc" placeholder="详细说明问题...">${esc(fd.description)}</textarea></div>
+      <div class="form-group full"><label>📷 上传图片（可选）</label>
+        <div class="upload-area" id="uploadArea"><input type="file" id="fileInput" accept="image/*" multiple />
+          <div class="upload-icon">🖼️</div><div class="upload-text">点击选择 / <strong>拖拽</strong> / <strong>Ctrl+V 粘贴截图</strong></div>
+          <div class="upload-hint">自动压缩 · 最多 6 张</div></div>
+        <div class="preview-grid" id="previewGrid"></div></div>
+      <div class="form-group"><label>优先级</label><div class="priority-row" id="priorityRow">${pb}</div></div>
+      <div class="form-group"><label>提交人</label><input id="fReporter" placeholder="${esc(state.userName)}" value="${esc(fd.reporter)}" /></div>
+    </div>
+    <div class="form-actions"><button class="cancel-btn" id="fCancel">取消</button><button class="submit-btn" id="fSubmit">${isEdit?'保存修改':'提交问题'}</button></div>
+  </div>`;
+  document.body.appendChild(ov);
+  setTimeout(()=>document.getElementById('fTitle').focus(),60);
+
+  const pg=document.getElementById('previewGrid');
+  function rp(){
+    pg.innerHTML=state.formImages.map((src,i)=>`<div class="preview-item"><img src="${src}" /><button class="preview-remove" data-idx="${i}">✕</button></div>`).join('');
+    pg.querySelectorAll('.preview-remove').forEach(b=>{b.onclick=e=>{e.stopPropagation();state.formImages.splice(parseInt(b.dataset.idx),1);rp();};});
+    pg.querySelectorAll('.preview-item img').forEach((img,i)=>{img.style.cursor='pointer';img.onclick=()=>openLightbox(state.formImages,i);});
+  }
+  rp();
+
+  async function hf(files){for(const f of files){if(!f.type.startsWith('image/'))continue;if(state.formImages.length>=6){alert('最多 6 张');break;}state.formImages.push(await compressImage(f));}rp();}
+  document.getElementById('fileInput').onchange=e=>hf(e.target.files);
+  const ua=document.getElementById('uploadArea');
+  ua.ondragover=e=>{e.preventDefault();ua.classList.add('drag-over');};
+  ua.ondragleave=()=>ua.classList.remove('drag-over');
+  ua.ondrop=e=>{e.preventDefault();ua.classList.remove('drag-over');hf(e.dataTransfer.files);};
+  ov.addEventListener('paste',async e=>{const items=e.clipboardData?.items;if(!items)return;const f=[];for(const it of items)if(it.type.startsWith('image/'))f.push(it.getAsFile());if(f.length){e.preventDefault();await hf(f);}});
+
+  document.getElementById('priorityRow').onclick=e=>{const btn=e.target.closest('.priority-btn');if(!btn)return;fd.priority=btn.dataset.p;document.querySelectorAll('.priority-btn').forEach(b=>{const k=b.dataset.p,v=PRIORITY[k],a=k===fd.priority;b.className=`priority-btn ${a?'active':''}`;Object.assign(b.style,{background:a?v.bg:'#fff',borderColor:a?v.color:'#E8E8E8',color:a?v.color:'#8C8C8C',fontWeight:a?600:400});});};
+  document.getElementById('fCancel').onclick=()=>ov.remove();
+
+  document.getElementById('fSubmit').onclick=async()=>{
+    const title=document.getElementById('fTitle').value.trim();
+    if(!title){document.getElementById('fTitle').style.borderColor='#FF4D4F';return;}
+    const btn=document.getElementById('fSubmit');btn.disabled=true;btn.innerHTML='<span class="loading-spinner"></span>提交中...';
+    const now=new Date().toISOString();
+    const data={title,description:document.getElementById('fDesc').value.trim(),priority:fd.priority,category:document.getElementById('fCategory').value.trim(),reporter:document.getElementById('fReporter').value.trim()||state.userName};
+    if(state.formImages.length>0) data.images=[...state.formImages];
+    try{
+      if(state.editingId) await updateInDB(state.editingId,{...data,updatedAt:now});
+      else await saveToDB({id:genId(),...data,status:'open',pinned:false,createdAt:now,updatedAt:now});
+      state.editingId=null;state.formImages=[];ov.remove();
+    }catch(e){btn.disabled=false;btn.textContent=isEdit?'保存修改':'提交问题';alert('提交失败：'+e.message);}
+  };
+}
+
+/* ══════════ INIT ══════════ */
+(function init(){
+  // Check if config is filled
+  if(!firebaseConfig.databaseURL || firebaseConfig.databaseURL.includes('你的')){
+    document.getElementById('app').innerHTML=`<div class="overlay"><div class="error-card">
+      <div style="font-size:36px">⚠️</div>
+      <h2>Firebase 尚未配置</h2>
+      <p>请用文本编辑器打开 <strong>index.html</strong>，在文件顶部找到 <code>firebaseConfig</code>，把里面的 "你的xxx" 替换为你自己的 Firebase 配置：</p>
+      <code>const firebaseConfig = {<br>&nbsp;&nbsp;apiKey: "AIzaSy...",<br>&nbsp;&nbsp;authDomain: "xxx.firebaseapp.com",<br>&nbsp;&nbsp;databaseURL: "https://xxx.firebaseio.com",<br>&nbsp;&nbsp;projectId: "xxx",<br>&nbsp;&nbsp;...<br>};</code>
+      <p>获取方式：<a href="https://console.firebase.google.com/" target="_blank" style="color:#1677FF">Firebase 控制台</a> → 项目设置 → 您的应用 → Web</p>
+    </div></div>`;
+    return;
+  }
+
+  try{
+    firebase.initializeApp(firebaseConfig);
+    db=firebase.database();
+    dbRef=db.ref('issues');
+
+    // Monitor connection
+    db.ref('.info/connected').on('value',snap=>{
+      isConnected=snap.val()===true;
+      // Re-render to update badge if already showing main UI
+      if(state.userName) render();
+    });
+
+    // Real-time listener
+    dbRef.on('value',snap=>{
+      const data=snap.val();
+      state.issues=data?Object.values(data):[];
+      state.lastRefresh=new Date();
+      if(state.userName) render();
+    });
+
+    isConnected=true;
+  }catch(e){
+    document.getElementById('app').innerHTML=`<div class="overlay"><div class="error-card">
+      <div style="font-size:36px">❌</div><h2>连接失败</h2><p>${e.message}</p>
+    </div></div>`;
+    return;
+  }
+
+  const saved=localStorage.getItem(USER_KEY);
+  if(saved) state.userName=saved;
+  render();
+})();
+</script>
+</body>
+</html>
